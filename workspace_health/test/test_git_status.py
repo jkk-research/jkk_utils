@@ -336,6 +336,19 @@ def test_discovery_includes_broken_repo(tmp_path, remote):
     assert report.label == Status.ERROR
 
 
+def test_discovery_ignores_empty_src_git_directory(tmp_path):
+    ws = tmp_path / 'ws'
+    src = ws / 'src'
+    (src / '.git').mkdir(parents=True)
+    repo = src / 'repo'
+    git(tmp_path, 'init', '-q', str(repo))
+    git(repo, 'remote', 'add', 'origin', 'https://github.com/owner/repo.git')
+
+    repos = gs.discover_github_repos(ws)
+
+    assert [(r.rel_path, r.name) for r in repos] == [('src/repo', 'repo')]
+
+
 def test_missing_workspace(tmp_path):
     assert gs.discover_github_repos(tmp_path / 'nope') == []
 

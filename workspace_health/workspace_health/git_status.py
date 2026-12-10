@@ -96,6 +96,12 @@ def parse_github_url(url: Optional[str]) -> Optional[Tuple[str, str]]:
     return m.group('owner'), m.group('name')
 
 
+def _has_git_metadata(path: Path) -> bool:
+    git_dir = path / '.git'
+    return git_dir.is_file() or (
+        git_dir.is_dir() and any((git_dir / name).exists() for name in ('HEAD', 'config')))
+
+
 def find_repos(ws) -> List[Path]:
     """
     Find git repositories under ``<ws>/src`` (or ``ws`` if it has no src folder).
@@ -106,7 +112,7 @@ def find_repos(ws) -> List[Path]:
     root = ws / 'src' if (ws / 'src').is_dir() else ws
     if not root.is_dir():
         return []
-    if (root / '.git').exists():
+    if _has_git_metadata(root):
         return [root]
     repos = []
     seen = set()
@@ -130,7 +136,7 @@ def find_repos(ws) -> List[Path]:
             except OSError:
                 continue
             path = Path(entry.path)
-            if (path / '.git').exists():
+            if _has_git_metadata(path):
                 repos.append(path)
             else:
                 stack.append(path)
